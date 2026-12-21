@@ -1,10 +1,27 @@
 # Reproducing the P0 records
 
+## Recorded cases
+
+The original evidence and CPU entry point are available at GeometryAudit revision [`3e71cc6804d31603207b5a09fae81118975a3ffc`](https://github.com/AlbertXXuu/GeometryAudit/tree/3e71cc6804d31603207b5a09fae81118975a3ffc). [Provenance](provenance.json) maps the repository copies to their sources and SHA-256 digests.
+
+| Case | Review and recorded result |
+| --- | --- |
+| Motorcycle stereo (P0.1) | Review [EN](reports/REPORT.en.md) / [简体中文](reports/REPORT.md) · [25-file hash record](reports/REVIEW_R1.json) · [Run result](records/motorcycle/result.json) |
+| TUM `freiburg1_xyz` four-frame window (P0.2) | Review [EN](reports/REPORT_TUM_P0.en.md) / [简体中文](reports/REPORT_TUM_P0.md) · [Original review data](reports/REVIEW_TUM_P0.json) · [Frozen selection](records/tum/selection.json) · [Pairwise comparison](records/tum/pose-comparison.csv) |
+
+The Motorcycle review matched the sizes and SHA-256 digests of 25 selected engineering artifacts to the original delivery manifest. The TUM comparison covers one four-frame window with shared cameras. The independent research-validation scene count is **0**. The reliability-adapter candidate was closed on 2026-09-26. [Decision record](docs/PRIOR-ART-DECISION-2026-09-26.md)
+
 ## CPU result verification
 
-The root README commands work on a standalone checkout. The required NumPy version is in `requirements.txt`. `scripts/review_recorded.py` reads the committed TUM selection, model camera matrices and accepted comparison; it does not read another project, download images or run inference. Its numerical result matches the accepted six rotation/five translation entries within 1e-8 degrees.
+For TUM, use Python 3.11 and NumPy 2.1.2 from a standalone checkout. From the repository root on Windows, run:
 
-This is a recalculation from recorded cameras. Repeating inference from images is a separate, more expensive operation. The original raw-array reviews are retained under `reports/` and their source hashes under `provenance.json`.
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -B scripts/review_recorded.py
+```
+
+On Linux and macOS, use `.venv/bin/python` for the last two commands. With the pinned dependency already installed, run `python -B scripts/review_recorded.py` directly. The script runs on CPU using only the committed TUM selection, model camera matrices and accepted comparison. It recalculates **6 rotations and 5 translation directions** within `1e-8` degrees of the accepted values. Pair `1-2` has a 0.026964 m reference baseline, below the 0.05 m threshold for translation direction. Use `--output <new-file.json>` to save a separate recalculation. [Accepted comparison JSON](records/tum/pose-comparison.json)
 
 ## GPU environment and external assets
 
@@ -34,7 +51,7 @@ Use `.local/` for external artifacts, or set `GEOMETRY_AUDIT_ARTIFACTS` to an ex
     run-518/                        # original local output, if retained
 ```
 
-All these large/input assets stay outside Git. Existing AlvenX P0 archives already use this layout, so they can be reused without copying weights or altering the original evidence.
+Keep these external assets outside Git. An existing archive with this layout can be used in place.
 
 | Dependency | Recorded source |
 | --- | --- |
@@ -59,7 +76,7 @@ python scripts/motorcycle/run_baseline.py --output replay-motorcycle-001
 python scripts/tum/run_tum.py --output replay-tum-001
 ```
 
-Each command creates a new directory below its case root. Existing run directories are preserved. The maintained scripts differ from the original execution copies only in artifact-root selection, explicit safe output names and a rerun marker. Original model/preprocessing settings, raw-before-display export order and measurements are retained. Do not interpret a new execution as the original preregistered run.
+Each inference runner creates a new directory below its case root. Existing run directories are preserved. The maintained scripts differ from the original execution copies only in artifact-root selection, explicit safe output names and a rerun marker. Original model/preprocessing settings, raw-before-display export order and measurements are retained. Do not interpret a new execution as the original preregistered run.
 
 Recorded R1 used P0.1; TUM used P0.2. Exact original protocol bytes are under `archive/protocols/`. The `docs/` copies only relocate internal publication links. The historical `run_with_budget.py` is evidence of the 2026-09-22 allocation; it does not grant or configure a fresh run budget.
 
